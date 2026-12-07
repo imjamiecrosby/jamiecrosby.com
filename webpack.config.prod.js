@@ -8,6 +8,8 @@ module.exports = merge(common, {
   plugins: [
     new HtmlWebpackPlugin({
       template: './index.html',
+      // index.html already loads js/app.js itself; injecting it again ran the bundle twice
+      inject: false,
     }),
     new CopyPlugin({
       patterns: [
