@@ -9,59 +9,63 @@ import lottie from 'lottie-web';
 if (window.location.pathname=='/') {
 
 
-    // Modal Popup
+    // Contact dialog (native <dialog>: Escape, focus handling and inert background come built in)
 
-    const overlay = document.querySelector('.md-overlay');
+    const dialog = document.getElementById('contact-dialog');
     const trigger = document.querySelector('.md-trigger');
-    const modal = document.querySelector('.md-modal');
-    const close = document.querySelector('.md-close');
+    const close = dialog.querySelector('.md-close');
 
-    trigger.addEventListener('click', function(ev) {
-        modal.classList.add('md-show');
-        overlay.addEventListener('click',removeModal);
+    trigger.addEventListener('click', () => {
+        dialog.showModal();
     });
 
-    close.addEventListener( 'click', function(ev)  {
-        ev.stopPropagation();
-        removeModal();
+    close.addEventListener('click', () => dialog.close());
+
+    // Clicking the backdrop (outside the dialog box) closes it
+    dialog.addEventListener('click', (ev) => {
+        if (ev.target === dialog) dialog.close();
     });
 
-    function removeModal() {
-        modal.classList.remove('md-show')
-    }
 
 
     // Form
 
-    (function() {
-        emailjs.init("Yuql5RNtZIYVmFhGz");
-    })();
+    emailjs.init("Yuql5RNtZIYVmFhGz");
+
     const form = document.getElementById('contact_form');
-    const messageContainer = document.querySelector('.message-container');
+    const submitButton = form.querySelector('button[type="submit"]');
     const message = document.getElementById('message');
-    let isValid = false
-    function validateForm() {
-        isValid = form.checkValidity();
-        if(isValid === false) {
-            message.textContent ="Please fil out all the fields";
-            message.style.color = 'red';
-        } else if(isValid === true) {
-            message.textContent ="Your message is being sent";
-        }
+
+    function setMessage(text, state) {
+        message.textContent = text;
+        message.dataset.state = state || '';
     }
+
     function processFormData(e) {
-        e.preventDefault()
-        validateForm();
-        if(isValid === true) {
-            emailjs.sendForm('service_luspkml', 'template_hgzch5j', this)
-                .then(function(response){
-                    message.textContent ="Thank you very much we will reply to you as soon as possible";
-                    message.style.color = 'green';
-                    console.log('SUCCES', response.status, response.text);
-                }, (error) => {
-                    console.log('FAILED...', error);
-                });
+        e.preventDefault();
+
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            setMessage('Please fill out all the fields.', 'error');
+            return;
         }
+
+        submitButton.disabled = true;
+        submitButton.textContent = 'Sending…';
+        setMessage('', '');
+
+        emailjs.sendForm('service_luspkml', 'template_hgzch5j', form)
+            .then(() => {
+                form.reset();
+                setMessage("Thanks! I'll get back to you within a day or two.", 'success');
+            }, (error) => {
+                console.error('Contact form failed to send', error);
+                setMessage('Sorry, that didn\'t send. Please try again, or email me at imjamiecrosby@gmail.com.', 'error');
+            })
+            .finally(() => {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Send';
+            });
     }
     form.addEventListener('submit', processFormData);
 
@@ -88,6 +92,28 @@ if (window.location.pathname=='/') {
 }
 
 var lightbox = new FsLightbox();
+
+
+
+// Videos: load and play only while on screen; never autoplay for reduced-motion users
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const inviewVideos = document.querySelectorAll('video.inview-video');
+
+if (reduceMotion.matches) {
+    inviewVideos.forEach((video) => { video.controls = true; });
+} else if ('IntersectionObserver' in window) {
+    const videoObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.play().catch(() => {});
+            } else {
+                entry.target.pause();
+            }
+        });
+    }, { threshold: 0.25 });
+    inviewVideos.forEach((video) => videoObserver.observe(video));
+}
 
 
 
